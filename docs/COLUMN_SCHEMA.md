@@ -21,3 +21,7 @@ After importing into NocoDB, confirm the data type NocoDB chose for each column 
 
 ## Name change when loading into NocoDB
 NocoDB adds its own primary key called `Id`, which collides with the CSV column `id`. `python/upload_to_nocodb.py` therefore loads `id` as **`ticket_id`**. All workflows use `ticket_id`.
+
+## Data quality findings (checked on the CSV)
+- 16,595 rows have no parseable `issue_created`; they show up as "missing" in monthly/yearly trends.
+- Tickets per creation year: 2007 457, 2008 1,103, 2009 2,157, 2010 3,133, 2011 2,966, 2012 3,071, 2013 2,442, 2014 2,845, 2015 5,543, 2016 7,053, 2017 5,524, 2018 1,212, **2019 2, 2020 7**, 2021 4,284, 2022 6,542, 2023 1,755. The 2019-2020 gap is a data gap.

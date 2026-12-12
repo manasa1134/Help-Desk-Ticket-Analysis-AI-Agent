@@ -19,8 +19,12 @@ Chat with a 66,691-ticket help desk dataset in plain English. Claude, orchestrat
 | `python/` | Original verification script and `upload_to_nocodb.py` (API upload, dry-run tested only) |
 | `tools/build_workflows.py` | Regenerates the workflow JSON files |
 
+## Two ways to run the agent
+1. `workflows/` + NocoDB + n8n (original architecture).
+2. `direct_agent/`: terminal chat that reads the CSV directly. No NocoDB or n8n, easiest to get running. See `direct_agent/README.md`.
+
 ## Project status (honest)
-- Done and verified: aggregation logic matches the Pandas/Power BI numbers on all rows.
+- Done and verified: aggregation logic (both the n8n code and the pandas tools in `direct_agent/`) matches the Pandas/Power BI numbers on all rows. `direct_agent/` has 14 offline tests passing.
 - Written but **not yet run on a live n8n + NocoDB + Anthropic setup**: the three workflow JSON files. Follow [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md), then record results in [docs/TEST_PLAN.md](docs/TEST_PLAN.md). The live tests there are all PENDING.
 
 ## Power BI dashboard

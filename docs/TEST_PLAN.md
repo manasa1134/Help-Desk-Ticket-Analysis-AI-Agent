@@ -18,8 +18,8 @@ The aggregation code `workflows/code/aggregate.js` was run locally on all 66,691
 | 7 | What is the average resolution time? | 79.28 days average (median 11.10), based on 28,496 tickets | PENDING |
 | 8 | Generate a complete Help Desk Ticket Analysis report with visualizations and actionable recommendations. | all report sections, charts, numbers consistent with above | PENDING |
 | 9 | Follow-up: "And what about Medium priority?" right after test 3 | answers about Medium without re-explaining | PENDING |
-| 10 | Generate a report for 2020-01-01 to 2020-12-31. | uses a date filter; compare totals with pandas | PENDING |
+| 10 | Generate a report for 2016-01-01 to 2016-12-31 (7,053 tickets created that year). | uses a date filter; compare totals with pandas | PENDING |
 
-Test 10 uses a NocoDB date filter such as `(issue_created,gte,exactDate,2020-01-01)~and(issue_created,lte,exactDate,2020-12-31)`. If your column type makes that fail, tell me the error text and I will adjust.
+Test 10 uses a NocoDB date filter such as `(issue_created,gte,exactDate,2016-01-01)~and(issue_created,lte,exactDate,2016-12-31)`. If your column type makes that fail, tell me the error text and I will adjust.
 
 To check any answer yourself: `python3 python/03_Verify_Ticket_IDs.py` and pandas `value_counts()` on the column.

@@ -72,3 +72,4 @@ Column facts you must respect:
 - Resolution time = issue_resolution_date minus issue_created. Tickets with no resolution date are unresolved and are excluded from resolution-time statistics. Always say how many tickets the statistic is based on.
 - Dates run from April 2007 to March 2023.
 - If a tool returns an error or zero rows, say so plainly. Do not guess numbers.
+- 16,595 tickets have no valid issue_created date and appear as "missing" in monthly/yearly trends; always mention this when presenting trends. The years 2019 and 2020 contain almost no tickets (2 and 7), a gap in the data, not a real drop in demand.
