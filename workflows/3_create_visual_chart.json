@@ -1,0 +1,233 @@
+{
+  "name": "Create Visual Chart",
+  "nodes": [
+    {
+      "id": "c1",
+      "name": "Chart Request",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "chart_request",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c2",
+      "name": "Chart Config Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chart_request }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You convert a chart request into a valid Chart.js configuration.\n\nRULES:\n- Use ONLY the labels and numbers given in the request. Never invent, round up, or add data points.\n- If the request has no numeric data, return a config with empty datasets and set the title to \"NO DATA PROVIDED\".\n- Pick the chart type the user asked for. If none is named: category comparison = \"bar\", ranking with long labels = horizontal bar (use type \"bar\" with options.indexAxis = \"y\"; Chart.js v4 syntax), trend over time = \"line\", share of a whole with 6 or fewer slices = \"doughnut\" or \"pie\".\n- Always include a title (options.plugins.title.display = true), axis titles for bar/line charts, and a legend only when it helps (multiple datasets, pie, doughnut).\n- Use plain JSON only. No JavaScript functions.\n- Output must match the structured output schema exactly.\n"
+        }
+      }
+    },
+    {
+      "id": "claude-chart-model",
+      "name": "Claude Chart Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        200,
+        220
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "temperature": 0
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "c4",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        400,
+        220
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"chart_title\": { \"type\": \"string\" },\n    \"width\": { \"type\": \"number\" },\n    \"height\": { \"type\": \"number\" },\n    \"chart\": {\n      \"type\": \"object\",\n      \"description\": \"A complete Chart.js configuration object (type, data, options).\"\n    }\n  },\n  \"required\": [\"chart_title\", \"chart\"]\n}\n"
+      }
+    },
+    {
+      "id": "c5",
+      "name": "Build QuickChart Body",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1",
+              "name": "body",
+              "type": "object",
+              "value": "={{ { chart: $json.output.chart, width: $json.output.width || 700, height: $json.output.height || 420, backgroundColor: 'white', version: '4', format: 'png' } }}"
+            },
+            {
+              "id": "b2",
+              "name": "title",
+              "type": "string",
+              "value": "={{ $json.output.chart_title }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c6",
+      "name": "QuickChart Create",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://quickchart.io/chart/create",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "c7",
+      "name": "Return Chart Markdown",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1000,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r1",
+              "name": "chart_url",
+              "type": "string",
+              "value": "={{ $json.url }}"
+            },
+            {
+              "id": "r2",
+              "name": "markdown",
+              "type": "string",
+              "value": "=![{{ $('Build QuickChart Body').item.json.title }}]({{ $json.url }})"
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Chart Request": {
+      "main": [
+        [
+          {
+            "node": "Chart Config Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chart Config Agent": {
+      "main": [
+        [
+          {
+            "node": "Build QuickChart Body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Chart Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Chart Config Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Chart Config Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build QuickChart Body": {
+      "main": [
+        [
+          {
+            "node": "QuickChart Create",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "QuickChart Create": {
+      "main": [
+        [
+          {
+            "node": "Return Chart Markdown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

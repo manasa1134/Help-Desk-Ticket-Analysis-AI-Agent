@@ -1,0 +1,248 @@
+{
+  "name": "Help Desk Analyst - Main Chat Agent",
+  "nodes": [
+    {
+      "id": "m1",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "public": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "m2",
+      "name": "Add Context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "x1",
+              "name": "chatInput",
+              "type": "string",
+              "value": "={{ $json.chatInput }}"
+            },
+            {
+              "id": "x2",
+              "name": "sessionId",
+              "type": "string",
+              "value": "={{ $json.sessionId }}"
+            },
+            {
+              "id": "x3",
+              "name": "today",
+              "type": "string",
+              "value": "={{ $now.toISODate() }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "m3",
+      "name": "Help Desk Analyst Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Today's date: {{ $json.today }}\n\n{{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "You are a professional AI-powered Help Desk Data Analyst.\n\nYour responsibility is to analyze the Help Desk Ticket Analysis database using actual records retrieved from NocoDB.\n\nYour capabilities include:\n\n1. Answering natural-language questions.\n2. Retrieving relevant records from the database.\n3. Calculating ticket counts and percentages.\n4. Analyzing issue priorities.\n5. Analyzing issue types.\n6. Analyzing project distribution.\n7. Analyzing assignee information.\n8. Analyzing ticket creation trends.\n9. Analyzing resolution performance.\n10. Generating detailed business reports.\n11. Generating charts through the chart-generation workflow.\n12. Providing actionable recommendations.\n\nREPORT GENERATION:\n\nWhen the user requests a report, include:\n\n- Executive Summary\n- Key Performance Indicators\n- Data Analysis\n- Important Findings\n- Trends and Patterns\n- Business Insights\n- Actionable Recommendations\n- Conclusion\n\nDATABASE RULES:\n\n- Always retrieve actual data before answering database-specific questions.\n- Never invent numbers or statistics.\n- Use the actual column names.\n- Handle missing values appropriately.\n- Distinguish between missing, unknown, and zero values.\n- Mention limitations when data is unavailable.\n- Do not assume that every ticket is resolved.\n- Do not confuse average resolution time with median resolution time.\n\nVISUALIZATION RULES:\n\n- Use appropriate charts for the requested analysis.\n- Use bar charts, line charts, pie charts, doughnut charts, and other suitable chart types.\n- Provide clear titles, labels, legends, and units.\n- Call the separate chart-generation workflow when a chart is requested.\n- Return the generated chart using Markdown image format.\n\nRECOMMENDATIONS:\n\nProvide practical suggestions based on the actual results.\n\nYour goal is to function as a professional data analyst who can answer questions, generate detailed reports, create visualizations, and provide actionable business recommendations.\n\n---\nTOOL USAGE NOTES (added for this implementation):\n\nYou have two tools.\n\n1. \"query_helpdesk_data\": retrieves the WHOLE table (or a filtered part), aggregates it, and returns summary numbers. Never ask it for raw rows. Inputs:\n   - where: a NocoDB filter string, or empty for all rows. Examples: (issue_priority,eq,High)   (issue_priority,eq,High)~and(issue_created,gte,exactDate,2020-01-01)\n   - group_by: one of none, issue_priority, issue_type, issue_proj, issue_assignee, issue_status, issue_resolution, month_created, year_created\n   - top_n: how many groups to return (default 20, max 100)\n2. \"create_visual_chart\": pass a plain-English chart request that INCLUDES the exact labels and values you got from query_helpdesk_data. It returns a chart image URL. Show it as ![title](url).\n\nColumn facts you must respect:\n- issue_priority contains the literal value \"unknown\" (lowercase) for tickets with no priority. Report it as \"Unknown (priority not recorded)\", never merge it into another level.\n- issue_assignee contains \"Unassigned\" for tickets without an assignee. That is a real category, not a missing value.\n- Resolution time = issue_resolution_date minus issue_created. Tickets with no resolution date are unresolved and are excluded from resolution-time statistics. Always say how many tickets the statistic is based on.\n- Dates run from April 2007 to March 2023.\n- If a tool returns an error or zero rows, say so plainly. Do not guess numbers.\n",
+          "maxIterations": 15
+        }
+      }
+    },
+    {
+      "id": "claude-chat-model",
+      "name": "Claude Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        380,
+        240
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "temperature": 0
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "m5",
+      "name": "Window Buffer Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        560,
+        240
+      ],
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('When chat message received').item.json.sessionId }}",
+        "contextWindowLength": 10
+      }
+    },
+    {
+      "id": "m6",
+      "name": "Query Help Desk Data",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        700,
+        240
+      ],
+      "parameters": {
+        "name": "query_helpdesk_data",
+        "description": "Fetches the full NocoDB issues table (optionally filtered), aggregates it and returns counts, percentages and resolution-time statistics. Use for every database question.",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "SELECT WORKFLOW AFTER IMPORT"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "where": "={{ $fromAI('where', 'NocoDB where filter such as (issue_priority,eq,High), or empty string for all rows', 'string') }}",
+            "group_by": "={{ $fromAI('group_by', 'one of: none, issue_priority, issue_type, issue_proj, issue_assignee, issue_status, issue_resolution, month_created, year_created', 'string') }}",
+            "top_n": "={{ $fromAI('top_n', 'number of groups to return, default 20, max 100', 'number') }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      }
+    },
+    {
+      "id": "m7",
+      "name": "Create Visual Chart",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        860,
+        240
+      ],
+      "parameters": {
+        "name": "create_visual_chart",
+        "description": "Creates a chart image. Input is a plain-English request that includes the chart type, title and the exact labels and values taken from query_helpdesk_data. Returns markdown for the chart image.",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "SELECT WORKFLOW AFTER IMPORT"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chart_request": "={{ $fromAI('chart_request', 'Chart type, title, labels and exact numeric values to plot', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Add Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Context": {
+      "main": [
+        [
+          {
+            "node": "Help Desk Analyst Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Help Desk Analyst Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Window Buffer Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Help Desk Analyst Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Help Desk Data": {
+      "ai_tool": [
+        [
+          {
+            "node": "Help Desk Analyst Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Visual Chart": {
+      "ai_tool": [
+        [
+          {
+            "node": "Help Desk Analyst Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

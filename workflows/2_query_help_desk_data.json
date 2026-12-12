@@ -1,0 +1,177 @@
+{
+  "name": "Query Help Desk Data",
+  "nodes": [
+    {
+      "id": "q1",
+      "name": "Tool Input",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "where",
+              "type": "string"
+            },
+            {
+              "name": "group_by",
+              "type": "string"
+            },
+            {
+              "name": "top_n",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "q2",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "baseUrl",
+              "type": "string",
+              "value": "https://REPLACE-WITH-YOUR-NOCODB-HOST"
+            },
+            {
+              "id": "a2",
+              "name": "tableId",
+              "type": "string",
+              "value": "REPLACE-WITH-TABLE-ID (starts with m)"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "q3",
+      "name": "Fetch All Pages From NocoDB",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').first().json.baseUrl }}/api/v2/tables/{{ $('Config').first().json.tableId }}/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "where",
+              "value": "={{ $('Tool Input').first().json.where || '' }}"
+            },
+            {
+              "name": "fields",
+              "value": "id,issue_proj,issue_type,issue_priority,issue_assignee,issue_status,issue_resolution,issue_created,issue_resolution_date"
+            },
+            {
+              "name": "limit",
+              "value": "1000"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "offset",
+                    "value": "={{ $pageCount * 1000 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $response.body.pageInfo.isLastPage }}",
+              "limitPagesFetched": true,
+              "maxRequests": 100
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "NocoDB xc-token"
+        }
+      }
+    },
+    {
+      "id": "q4",
+      "name": "Aggregate Tickets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// n8n Code node: \"Aggregate Tickets\"  (Mode: Run Once for All Items, Language: JavaScript)\n// Input : one item per NocoDB page, shape { list: [...rows], pageInfo: {...} }\n// Params: read from the node named \"Tool Input\" (the Execute Workflow Trigger)\nconst params = $('Tool Input').first().json;\nconst groupBy = (params.group_by || 'none').trim();\nconst topN = Math.min(Math.max(parseInt(params.top_n || 20, 10) || 20, 1), 100);\nconst where = params.where || '';\n\n// ---- 1. flatten all pages into one array of rows ----\nconst rows = [];\nfor (const item of $input.all()) {\n  const list = item.json.list || [];\n  for (const r of list) rows.push(r);\n}\n\n// ---- helpers ----\nconst parseDate = (s) => {\n  if (s === null || s === undefined || s === '') return null;\n  const t = Date.parse(String(s).replace(' ', 'T'));\n  return Number.isNaN(t) ? null : t;\n};\nconst DAY = 86400000;\nconst median = (a) => {\n  if (!a.length) return null;\n  const s = [...a].sort((x, y) => x - y);\n  const m = Math.floor(s.length / 2);\n  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;\n};\nconst avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);\nconst r2 = (x) => (x === null ? null : Math.round(x * 100) / 100);\n\nconst keyOf = (r) => {\n  if (groupBy === 'none') return 'ALL';\n  if (groupBy === 'month_created') {\n    const t = parseDate(r.issue_created);\n    return t === null ? 'missing' : new Date(t).toISOString().slice(0, 7);\n  }\n  if (groupBy === 'year_created') {\n    const t = parseDate(r.issue_created);\n    return t === null ? 'missing' : new Date(t).toISOString().slice(0, 4);\n  }\n  const v = r[groupBy];\n  return v === null || v === undefined || v === '' ? 'missing' : String(v);\n};\n\n// ---- 2. aggregate ----\nconst groups = new Map();\nconst allDurations = [];\nconst longest = [];\nlet unresolved = 0;\nlet minCreated = null, maxCreated = null;\n\nfor (const r of rows) {\n  const c = parseDate(r.issue_created);\n  const e = parseDate(r.issue_resolution_date);\n  if (c !== null) {\n    if (minCreated === null || c < minCreated) minCreated = c;\n    if (maxCreated === null || c > maxCreated) maxCreated = c;\n  }\n  if (e === null) unresolved++;\n  let days = null;\n  if (c !== null && e !== null && e >= c) days = (e - c) / DAY;\n\n  const k = keyOf(r);\n  if (!groups.has(k)) groups.set(k, { count: 0, durations: [] });\n  const g = groups.get(k);\n  g.count++;\n  if (days !== null) {\n    g.durations.push(days);\n    allDurations.push(days);\n    longest.push({ id: r.id, project: r.issue_proj, priority: r.issue_priority, days });\n  }\n}\n\nlet out = [...groups.entries()].map(([key, g]) => ({\n  key,\n  count: g.count,\n  pct_of_total: rows.length ? r2((g.count / rows.length) * 100) : null,\n  resolved_with_duration: g.durations.length,\n  avg_resolution_days: r2(avg(g.durations)),\n  median_resolution_days: r2(median(g.durations)),\n}));\n// time series sorted chronologically, everything else by count desc\nif (groupBy === 'month_created' || groupBy === 'year_created') out.sort((a, b) => a.key.localeCompare(b.key));\nelse out.sort((a, b) => b.count - a.count);\nconst distinct = out.length;\nif (groupBy !== 'month_created' && groupBy !== 'year_created') out = out.slice(0, topN);\n\nlongest.sort((a, b) => b.days - a.days);\n\nreturn [{\n  json: {\n    filter_used: where || '(none: whole table)',\n    group_by: groupBy,\n    total_rows_matched: rows.length,\n    distinct_groups: distinct,\n    groups_returned: out.length,\n    groups: out,\n    unresolved_rows_no_resolution_date: unresolved,\n    resolution_overall: {\n      rows_with_valid_duration: allDurations.length,\n      avg_days: r2(avg(allDurations)),\n      median_days: r2(median(allDurations)),\n      max_days: allDurations.length ? r2(Math.max(...allDurations)) : null,\n    },\n    longest_10: longest.slice(0, 10).map((x) => ({ ...x, days: r2(x.days) })),\n    first_created: minCreated === null ? null : new Date(minCreated).toISOString(),\n    last_created: maxCreated === null ? null : new Date(maxCreated).toISOString(),\n    note: 'Durations use issue_resolution_date minus issue_created; rows without a valid resolution date are excluded from duration stats and counted as unresolved.',\n  },\n}];\n"
+      }
+    }
+  ],
+  "connections": {
+    "Tool Input": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Fetch All Pages From NocoDB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch All Pages From NocoDB": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Tickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

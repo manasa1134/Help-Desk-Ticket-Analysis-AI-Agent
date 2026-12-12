@@ -1,0 +1,30 @@
+# Help Desk Ticket Analysis: AI Data Analyst Agent
+
+Chat with a 66,691-ticket help desk dataset in plain English. Claude, orchestrated by n8n, reads the data from NocoDB, computes statistics, writes reports and draws charts through QuickChart. Conversation memory keeps follow-up questions in context.
+
+**Stack:** NocoDB, n8n, Claude (Anthropic API), QuickChart, Window Buffer Memory, n8n chat interface. Earlier phases: Python (Pandas) exploratory analysis and a Power BI dashboard. No SQL is used.
+
+## Dataset
+`issues.csv`: 66,691 tickets, 58 columns, 358 projects, 15 Apr 2007 to 14 Mar 2023. Resolved (valid duration): 28,496; average resolution 79.28 days, median 11.10, maximum 3,831.97. Data is not stored in this repo. Column notes: [docs/COLUMN_SCHEMA.md](docs/COLUMN_SCHEMA.md).
+
+## Repository layout
+| Path | What |
+|---|---|
+| `workflows/1_main_help_desk_agent.json` | Chat trigger, Claude agent, memory, two tools |
+| `workflows/2_query_help_desk_data.json` | Pages through all NocoDB rows and aggregates them |
+| `workflows/3_create_visual_chart.json` | Claude builds a Chart.js config, QuickChart renders it |
+| `workflows/code/aggregate.js` | Aggregation logic (tested locally on the full CSV) |
+| `prompts/` | System prompts and chart output schema |
+| `docs/ARCHITECTURE.md`, `docs/SETUP_GUIDE.md`, `docs/TEST_PLAN.md` | Design, beginner setup, tests |
+| `python/` | Original verification script |
+| `tools/build_workflows.py` | Regenerates the workflow JSON files |
+
+## Project status (honest)
+- Done and verified: aggregation logic matches the Pandas/Power BI numbers on all rows.
+- Written but **not yet run on a live n8n + NocoDB + Anthropic setup**: the three workflow JSON files. Follow [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md), then record results in [docs/TEST_PLAN.md](docs/TEST_PLAN.md). The live tests there are all PENDING.
+
+## Power BI dashboard
+Add your exported dashboard screenshots to `docs/images/` and link them here, for example `![Dashboard](docs/images/dashboard.png)`. The `.pbix` file is git-ignored; attach it to a GitHub Release if you want to share it.
+
+## Security
+No keys are stored in this repo. Put the NocoDB token and Anthropic key only in n8n Credentials. `.gitignore` excludes CSV, `.env` and `.pbix`.

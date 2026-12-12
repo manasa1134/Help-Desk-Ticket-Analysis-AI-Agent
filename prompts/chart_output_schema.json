@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "properties": {
+    "chart_title": { "type": "string" },
+    "width": { "type": "number" },
+    "height": { "type": "number" },
+    "chart": {
+      "type": "object",
+      "description": "A complete Chart.js configuration object (type, data, options)."
+    }
+  },
+  "required": ["chart_title", "chart"]
+}

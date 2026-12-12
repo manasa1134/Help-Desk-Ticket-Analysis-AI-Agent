@@ -1,0 +1,7 @@
+# data and secrets never go to GitHub
+*.csv
+.env
+*.pbix
+credentials*.json
+.DS_Store
+__pycache__/
