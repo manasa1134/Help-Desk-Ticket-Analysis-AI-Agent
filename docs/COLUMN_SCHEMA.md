@@ -18,3 +18,6 @@ Totals: `wf_total_time`, `processing_steps`
 - `id` is unique (66,691). `issue_proj` has 358 distinct values.
 
 After importing into NocoDB, confirm the data type NocoDB chose for each column (see SETUP_GUIDE step 1.6). Date columns should be DateTime, or at minimum text in the format above.
+
+## Name change when loading into NocoDB
+NocoDB adds its own primary key called `Id`, which collides with the CSV column `id`. `python/upload_to_nocodb.py` therefore loads `id` as **`ticket_id`**. All workflows use `ticket_id`.

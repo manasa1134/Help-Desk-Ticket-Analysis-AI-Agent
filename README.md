@@ -16,7 +16,7 @@ Chat with a 66,691-ticket help desk dataset in plain English. Claude, orchestrat
 | `workflows/code/aggregate.js` | Aggregation logic (tested locally on the full CSV) |
 | `prompts/` | System prompts and chart output schema |
 | `docs/ARCHITECTURE.md`, `docs/SETUP_GUIDE.md`, `docs/TEST_PLAN.md` | Design, beginner setup, tests |
-| `python/` | Original verification script |
+| `python/` | Original verification script and `upload_to_nocodb.py` (API upload, dry-run tested only) |
 | `tools/build_workflows.py` | Regenerates the workflow JSON files |
 
 ## Project status (honest)

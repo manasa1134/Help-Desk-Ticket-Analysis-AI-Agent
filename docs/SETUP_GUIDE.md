@@ -16,6 +16,15 @@ Do the steps in order. Finish each "Check" before moving on. Prices and free-tie
    `curl -H "xc-token: YOUR_TOKEN" "https://app.nocodb.com/api/v2/tables/YOUR_TABLE_ID/records?limit=2"`
    **Check:** JSON with a `list` array and a `pageInfo` object (look for `totalRows` = 66691 and `isLastPage`). If `pageInfo` is named differently, tell me the exact response and I will adjust the pagination expression in Workflow 2.
 
+### Step 1 alternative: upload with the Python script (use this if the browser upload fails)
+1. In NocoDB create the API token (step 7 above). Find your base id in the browser address bar: `app.nocodb.com/<workspace>/<baseId>/...` (starts with `p`).
+2. On your computer: `pip install pandas requests`
+3. Set the token for this terminal only (PowerShell): `$env:NOCODB_TOKEN="your-token"`
+4. Test: `python python/upload_to_nocodb.py --csv cleaned_issues.csv --dry-run`
+5. Real run: `python python/upload_to_nocodb.py --csv cleaned_issues.csv --base-id YOUR_BASE_ID`
+   It prints the **TABLE ID**: copy it. The column `id` is stored as `ticket_id`. If it stops, rerun with `--table-id ... --start-row N` as printed.
+6. Delete any empty table you created earlier by hand, then do the checks (66,691 records, 59 fields = 58 + NocoDB's own `Id`).
+
 ## Step 2. n8n
 1. Use n8n Cloud (https://n8n.io, has a free trial) or self-host (https://docs.n8n.io/hosting/). Note: the Window Buffer Memory (Simple Memory) node does not work in queue mode (n8n docs).
 2. Create credentials (Credentials -> Add):

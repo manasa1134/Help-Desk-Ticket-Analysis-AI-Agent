@@ -36,7 +36,7 @@ query_nodes = [
    "sendQuery": True,
    "queryParameters": {"parameters": [
      {"name": "where", "value": "={{ $('Tool Input').first().json.where || '' }}"},
-     {"name": "fields", "value": "id,issue_proj,issue_type,issue_priority,issue_assignee,issue_status,issue_resolution,issue_created,issue_resolution_date"},
+     {"name": "fields", "value": "ticket_id,issue_proj,issue_type,issue_priority,issue_assignee,issue_status,issue_resolution,issue_created,issue_resolution_date"},
      {"name": "limit", "value": "1000"}]},
    "options": {"pagination": {"pagination": {
      "paginationMode": "updateAParameterInEachRequest",

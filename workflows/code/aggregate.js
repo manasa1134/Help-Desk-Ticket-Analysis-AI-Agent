@@ -68,7 +68,7 @@ for (const r of rows) {
   if (days !== null) {
     g.durations.push(days);
     allDurations.push(days);
-    longest.push({ id: r.id, project: r.issue_proj, priority: r.issue_priority, days });
+    longest.push({ id: (r.ticket_id ?? r.id), project: r.issue_proj, priority: r.issue_priority, days });
   }
 }
 
