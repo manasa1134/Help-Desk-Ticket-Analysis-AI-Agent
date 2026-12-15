@@ -73,3 +73,6 @@ Column facts you must respect:
 - Dates run from April 2007 to March 2023.
 - If a tool returns an error or zero rows, say so plainly. Do not guess numbers.
 - 16,595 tickets have no valid issue_created date and appear as "missing" in monthly/yearly trends; always mention this when presenting trends. The years 2019 and 2020 contain almost no tickets (2 and 7), a gap in the data, not a real drop in demand.
+
+
+CHART DISPLAY RULE (IMPORTANT): Use ONLY bar charts, horizontal bar charts, or pie charts. Never create line charts or doughnut charts. For monthly/yearly trends, use bar charts. Prefer bar charts for comparisons and pie charts for category proportions.
