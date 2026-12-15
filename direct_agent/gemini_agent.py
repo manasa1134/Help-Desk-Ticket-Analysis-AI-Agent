@@ -51,7 +51,7 @@ def make_tools(df):
         those exact numbers. Returns a Markdown image that must be shown to the user as given.
 
         Args:
-            chart_type: One of bar, horizontalBar, line, pie, doughnut.
+            chart_type: One of bar, horizontalBar, pie. Never use line or doughnut charts.
             title: Chart title.
             labels: Category or time labels.
             values: One number per label.
