@@ -24,7 +24,7 @@ Chat with a 66,691-ticket help desk dataset in plain English. Claude, orchestrat
 2. `direct_agent/`: terminal chat that reads the CSV directly. No NocoDB or n8n, easiest to get running. See `direct_agent/README.md`.
 
 ## Project status (honest)
-- Done and verified: aggregation logic (both the n8n code and the pandas tools in `direct_agent/`) matches the Pandas/Power BI numbers on all rows. `direct_agent/` has 14 offline tests passing.
+- Done and verified: aggregation logic (both the n8n code and the pandas tools in `direct_agent/`) matches the Pandas/Power BI numbers on all rows. `direct_agent/` has 14 offline tests (`tests/test_direct_agent.py`). They pass on a synthetic CSV built to the documented dataset statistics, and its output matches `aggregate.js` for all 9 `group_by` options on that data. Re-run `python tests/test_direct_agent.py path/to/cleaned_issues.csv` on your real file to confirm. The live Claude chat in `direct_agent/` has not yet been run with a real API key.
 - Written but **not yet run on a live n8n + NocoDB + Anthropic setup**: the three workflow JSON files. Follow [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md), then record results in [docs/TEST_PLAN.md](docs/TEST_PLAN.md). The live tests there are all PENDING.
 
 ## Power BI dashboard
