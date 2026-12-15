@@ -21,10 +21,10 @@ Chat with a 66,691-ticket help desk dataset in plain English. Claude, orchestrat
 
 ## Two ways to run the agent
 1. `workflows/` + NocoDB + n8n (original architecture).
-2. `direct_agent/`: terminal chat that reads the CSV directly. No NocoDB or n8n, easiest to get running. Works with Google Gemini (free key from AI Studio) or Anthropic Claude. See `direct_agent/README.md`.
+2. `direct_agent/`: terminal chat that reads the CSV directly. No NocoDB or n8n, easiest to get running. Works with Google Gemini (free key from AI Studio) or Anthropic Claude, in the terminal or as a Streamlit web page (`direct_agent/app.py`). See `direct_agent/README.md`.
 
 ## Project status (honest)
-- Done and verified: aggregation logic (both the n8n code and the pandas tools in `direct_agent/`) matches the Pandas/Power BI numbers on all rows. `direct_agent/` has 14 offline tests (`tests/test_direct_agent.py`) that pass on the real `cleaned_issues.csv`. Its output also matched `aggregate.js` for all 9 `group_by` options on a synthetic CSV built to the documented statistics. `tests/test_gemini_agent.py` checks the Gemini wiring against a fake local server. The live Gemini and Claude chats have not yet been run with a real API key.
+- Done and verified: aggregation logic (both the n8n code and the pandas tools in `direct_agent/`) matches the Pandas/Power BI numbers on all rows. `direct_agent/` has 14 offline tests (`tests/test_direct_agent.py`) that pass on the real `cleaned_issues.csv`. Its output also matched `aggregate.js` for all 9 `group_by` options on a synthetic CSV built to the documented statistics. `tests/test_gemini_agent.py` checks the Gemini wiring against a fake local server. The Streamlit page was exercised headless with fake models. The live Gemini and Claude chats have not yet been run with a real API key.
 - Written but **not yet run on a live n8n + NocoDB + Anthropic setup**: the three workflow JSON files. Follow [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md), then record results in [docs/TEST_PLAN.md](docs/TEST_PLAN.md). The live tests there are all PENDING.
 
 ## Power BI dashboard
