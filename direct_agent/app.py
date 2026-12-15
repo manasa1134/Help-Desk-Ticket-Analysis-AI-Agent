@@ -23,7 +23,7 @@ EXAMPLES = [
     "How many total tickets are available?",
     "Which priority has the highest number of tickets?",
     "Create a bar chart showing ticket distribution by priority.",
-    "Create a line chart showing monthly ticket trends.",
+    "Create a bar chart showing monthly ticket trends.",
     "Generate a report on High priority tickets.",
     "What is the average resolution time?",
 ]
