@@ -12,7 +12,17 @@ It reuses `prompts/main_agent_system_prompt.md`, so answers follow the same rule
 | `gemini_agent.py` | Google Gemini | `GEMINI_API_KEY` | Free tier available from Google AI Studio (rate limits apply) |
 | `agent.py` | Anthropic Claude | `ANTHROPIC_API_KEY` | Paid API usage |
 
-## Run it with Gemini (free key)
+## Browser chat (Streamlit)
+`app.py` is a web page version of the same agent: chat box, example questions, charts shown inline, and summary numbers at the top.
+
+1. `pip install -r direct_agent/requirements.txt`
+2. From the repo folder: `python -m streamlit run direct_agent/app.py` (the first run may ask for an email in the terminal; just press Enter).
+3. Your browser opens at http://localhost:8501. In the sidebar choose **Gemini (free key)** or **Claude**, paste your API key, and load `cleaned_issues.csv` by upload or by typing its path (a path copied with "Copy as path" works, quotes included).
+4. Ask a question in the chat box, or click one of the example questions.
+
+The key you paste lives only in that browser session's memory and is never saved to a file. You can also set `GEMINI_API_KEY` / `ANTHROPIC_API_KEY` / `HELPDESK_CSV` before starting so the sidebar is pre-filled. Stop the app with Ctrl+C in the terminal.
+
+## Run it in the terminal with Gemini (free key)
 1. Python 3.9+ and your `cleaned_issues.csv` (not stored in this repo).
 2. Install: `pip install -r direct_agent/requirements.txt`
 3. Create a key at https://aistudio.google.com/apikey, then set it in the terminal (never in a file that is committed):
