@@ -4,6 +4,12 @@ Chat with a 66,691-ticket help desk dataset in plain English. Claude, orchestrat
 
 **Stack:** NocoDB, n8n, Claude (Anthropic API), QuickChart, Window Buffer Memory, n8n chat interface. Earlier phases: Python (Pandas) exploratory analysis and a Power BI dashboard. No SQL is used.
 
+## Streamlit dashboard
+
+**[Open the deployed Help Desk Ticket Analysis app](https://app-desk-ticket-analysis-ai-agent-6s3qzjksnc8ckq7gw94qce.streamlit.app/)**
+
+The repository root `app.py` is the Streamlit Cloud entry point and launches `direct_agent/app.py`. In the app, upload the cleaned `cleaned_issues.csv` dataset in the sidebar. The dataset is intentionally not committed to this public repository. The dashboard charts work without an AI key; Gemini or Claude chat requires the corresponding API key in the sidebar or deployment secrets.
+
 ## Dataset
 `issues.csv`: 66,691 tickets, 58 columns, 358 projects, 15 Apr 2007 to 14 Mar 2023. Resolved (valid duration): 28,496; average resolution 79.28 days, median 11.10, maximum 3,831.97. Data is not stored in this repo. Column notes: [docs/COLUMN_SCHEMA.md](docs/COLUMN_SCHEMA.md).
 
