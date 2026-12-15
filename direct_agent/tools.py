@@ -15,7 +15,7 @@ GROUP_BYS = (
     "issue_status", "issue_resolution", "month_created", "year_created",
 )
 TIME_GROUPS = ("month_created", "year_created")
-CHART_TYPES = ("bar", "horizontalBar", "line", "pie", "doughnut")
+CHART_TYPES = ("bar", "horizontalBar", "pie")
 QUICKCHART_URL = "https://quickchart.io/chart/create"
 DAY_SECONDS = 86400.0
 NOTE = ("Durations use issue_resolution_date minus issue_created; rows without a valid "
@@ -192,8 +192,6 @@ def build_chart_config(chart_type, title, labels, values, x_label=None, y_label=
     dataset = {"label": dataset_label or title, "data": values}
     if circular:
         dataset["backgroundColor"] = colors
-    elif chart_type == "line":
-        dataset.update(borderColor=_PALETTE[0], backgroundColor=_PALETTE[0], fill=False, tension=0.2)
     else:
         dataset["backgroundColor"] = _PALETTE[0]
 
@@ -272,7 +270,7 @@ TOOL_SCHEMAS = [
         "input_schema": {
             "type": "object",
             "properties": {
-                "chart_type": {"type": "string", "enum": list(CHART_TYPES)},
+                "chart_type": {"type": "string", "enum": list(CHART_TYPES), "description": "Use only bar, horizontalBar, or pie. Never create line or doughnut charts."},
                 "title": {"type": "string"},
                 "labels": {"type": "array", "items": {"type": "string"}},
                 "values": {"type": "array", "items": {"type": "number"}},
